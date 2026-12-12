@@ -20,5 +20,5 @@ def test_version():
 
     data = response.json()
 
-    assert data["version"] == "0.1.0"
+    assert data["version"] == app.version
     assert data["git_commit"]
