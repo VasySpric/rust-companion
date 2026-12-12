@@ -3,11 +3,16 @@ from subprocess import check_output
 
 from fastapi import FastAPI
 
+from app.routers import categories
+
 
 app = FastAPI(
     title="API",
     version="0.1.0",
 )
+
+
+app.include_router(categories.router)
 
 
 @app.get("/health", tags=["System"])
