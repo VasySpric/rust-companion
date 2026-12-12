@@ -1,0 +1,29 @@
+from pathlib import Path
+from subprocess import check_output
+
+from fastapi import FastAPI
+
+
+app = FastAPI(
+    title="API",
+    version="0.1.0",
+)
+
+
+@app.get("/health", tags=["System"])
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/version", tags=["System"])
+def version():
+    commit = check_output(
+        ["git", "rev-parse", "--short", "HEAD"],
+        cwd=Path(__file__).parent,
+        text=True,
+    ).strip()
+
+    return {
+        "version": app.version,
+        "git_commit": commit,
+    }
