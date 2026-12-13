@@ -3,13 +3,17 @@ from subprocess import check_output
 
 from fastapi import FastAPI
 
+from app.middleware.request_logging import log_requests
 from app.routers import categories, items, lists
 
 
 app = FastAPI(
     title="API",
-    version="0.3.0",
+    version="0.4.0",
 )
+
+
+app.middleware("http")(log_requests)
 
 
 app.include_router(categories.router)
