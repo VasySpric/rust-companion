@@ -16,6 +16,7 @@ row = {"item_id": 1, "quantity": 5}
 @pytest.fixture
 def recipes(monkeypatch):
     db = Mock()
+    db.execute.return_value.scalars.return_value.all.return_value = []
     db.get.side_effect = lambda _, i: SimpleNamespace(
         id=i, icon_url=None, shortname={1: "chair", 2: "table"}.get(i, "wood"), display_name=str(i)
     )

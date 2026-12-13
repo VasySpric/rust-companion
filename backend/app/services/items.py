@@ -3,7 +3,8 @@ from math import ceil
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Category, Item
+from app.models import Category, Item, Recipe
+from app.services.recipes import SUPPORTED_RECIPES
 from app.schemas.item import ItemDetails, ItemPage, ItemSummary
 
 
@@ -110,4 +111,7 @@ def get_item_by_id(
     if row is None:
         return None
 
+    row = dict(row)
+    row["has_recipe"] = ((row["is_craftable"] and row["shortname"] in SUPPORTED_RECIPES) or
+                         db.scalar(select(Recipe.id).where(Recipe.item_id == item_id)) is not None)
     return ItemDetails.model_validate(row)

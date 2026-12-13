@@ -6,7 +6,6 @@ import { t } from "./i18n.js";
 const el = id => document.getElementById(id);
 const dialog = el("details");
 const history = [];
-const supported = new Set(["box.wooden.large", "box.wooden", "chair", "table"]);
 let current;
 let firstId;
 
@@ -174,7 +173,7 @@ async function visit(item) {
     state.loading = false;
     if (!state.error) setPickerItem(state.item);
     render();
-    if (!state.error && supported.has(state.item.shortname)) loadRelated(state, "recipe");
+    if (!state.error && state.item.has_recipe) loadRelated(state, "recipe");
 }
 
 export function openDetails(item) {

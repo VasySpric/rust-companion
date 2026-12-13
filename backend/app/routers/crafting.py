@@ -3,11 +3,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies.auth import get_current_api_key
-from app.models import Item
+from app.models import Item, Recipe
 from app.schemas.recipe import IngredientResponse
 from app.services.item_details import ensure_item_details
 from app.services.recipes import SUPPORTED_RECIPES, get_recipe
@@ -60,12 +61,13 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
     for row in data.items:
         demand[row.item_id] += row.quantity
 
+    stored = set(db.execute(select(Recipe.item_id)).scalars().all())
     targets = []
     for item_id in demand:
         item = db.get(Item, item_id)
         if item is None:
             raise HTTPException(404, "Item not found")
-        if item.shortname not in SUPPORTED_RECIPES:
+        if item_id not in stored and item.shortname not in SUPPORTED_RECIPES:
             raise HTTPException(422, {"code": "unsupported", "item_id": item_id})
         targets.append(item)
 
@@ -83,7 +85,8 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         if item.id in recipes:
             return heights[item.id]
 
-        ensure_item_details(db, item.id)
+        if item.id not in stored:
+            ensure_item_details(db, item.id)
         recipe = get_recipe(db, item.id)
         if not recipe or not recipe.ingredients:
             raise HTTPException(409, {"code": "missing", "item_id": item.id})
@@ -91,7 +94,7 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         height = 1
         for material in recipe.ingredients:
             materials[material.id] = material
-            if recursive and material.shortname in SUPPORTED_RECIPES:
+            if recursive and (material.id in stored or material.shortname in SUPPORTED_RECIPES):
                 child = db.get(Item, material.id)
                 if child is None:
                     raise HTTPException(409, {"code": "missing", "item_id": material.id})

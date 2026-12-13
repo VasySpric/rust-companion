@@ -10,7 +10,7 @@ from app.routers import categories, crafting, items, lists
 
 app = FastAPI(
     title="API",
-    version="0.6.0",
+    version="0.6.1",
 )
 
 

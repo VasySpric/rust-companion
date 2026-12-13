@@ -13,6 +13,7 @@ class ItemSummary(BaseModel):
 
 
 class ItemDetails(ItemSummary):
+    has_recipe: bool = False
     description: str | None
     stack_size: int | None
     workbench_tier: int | None

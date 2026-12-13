@@ -1,0 +1,16 @@
+[Unit]
+Description=Refresh Rust Companion catalog and recipes
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=rust-companion
+WorkingDirectory=/opt/rust-companion/backend
+ExecStart=/opt/rust-companion/.venv/bin/python -u -m scripts.sync_recipes
+TimeoutStartSec=15min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+Environment=PYTHONDONTWRITEBYTECODE=1

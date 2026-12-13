@@ -4,10 +4,11 @@ import httpx
 
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Item
-from app.services.recipes import save_recipe
+from app.models import Item, Recipe
+from app.services.recipes import SUPPORTED_RECIPES, save_recipe
 from app.services.rustwiki import fetch_item_details
 
 
@@ -51,11 +52,11 @@ def ensure_item_details(
         item.stack_size = data.item.stack_size
         item.workbench_tier = data.item.workbench_tier
 
-        save_recipe(
-            db=db,
-            item=item,
-            ingredients=data.recipe,
-        )
+        if (item.shortname in SUPPORTED_RECIPES and item.is_craftable
+                and data.recipe and db.scalar(
+                    select(Recipe.id).where(Recipe.item_id == item.id)
+                ) is None):
+            save_recipe(db, item, data.recipe)
 
         item.details_loaded_at = datetime.now(timezone.utc)
 
@@ -69,7 +70,7 @@ def ensure_item_details(
 
         db.rollback()
 
-        if has_cache:
+        if has_cache or db.scalar(select(Recipe.id).where(Recipe.item_id == item_id)) is not None:
             return item
 
         raise HTTPException(

@@ -31,6 +31,7 @@ def test_expired_cache():
 
 def test_cached_item_skips_external_request():
     db = Mock()
+    db.scalar.return_value = None
 
     item = Item(
         id=1,
@@ -52,6 +53,7 @@ def test_cached_item_skips_external_request():
 
 def test_external_failure_without_cache():
     db = Mock()
+    db.scalar.return_value = None
 
     db.get.return_value = Item(
         id=1,
@@ -74,6 +76,7 @@ def test_external_failure_without_cache():
 
 def test_external_failure_with_expired_cache():
     db = Mock()
+    db.scalar.return_value = None
 
     item = Item(
         id=1,

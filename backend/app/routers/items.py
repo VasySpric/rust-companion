@@ -76,15 +76,12 @@ def read_recipe(
     db: Session = Depends(get_db),
 ) -> RecipeResponse:
 
-    item = ensure_item_details(db, item_id)
-
-    if item.shortname not in SUPPORTED_RECIPES:
-        raise HTTPException(
-            status_code=404,
-            detail="Recipe not supported",
-        )
-
     recipe = get_recipe(db, item_id)
+    if recipe is None:
+        item = db.get(Item, item_id)
+        if item and item.shortname in SUPPORTED_RECIPES:
+            ensure_item_details(db, item_id)
+            recipe = get_recipe(db, item_id)
 
     if recipe is None:
         raise HTTPException(
