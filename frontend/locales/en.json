@@ -121,6 +121,13 @@
         "cycle": "Recipe cycle detected.",
         "depth": "Recipe depth exceeds 12 levels.",
         "childYield": "Unknown intermediate yield. Select Basic mode.",
-        "overflow": "Total too large. Reduce the number of batches or items."
+        "overflow": "Total too large. Reduce the number of batches or items.",
+        "zoomOut": "Zoom out",
+        "resetZoom": "Reset zoom",
+        "zoomIn": "Zoom in",
+        "full": "Full screen",
+        "exit": "Exit full screen",
+        "collapse": "Collapse branch",
+        "expand": "Expand branch"
     }
 }

@@ -27,7 +27,7 @@ function results(data) {
     return table;
 }
 
-export function calculator(items, recipe = null, signal) {
+export function calculator(items, recipe = null, owner) {
     const form = node("form");
     form.className = "calculator";
     const controls = node("div");
@@ -71,15 +71,28 @@ export function calculator(items, recipe = null, signal) {
     if (recipe && !recipe.output_quantity) form.append(label("small", "calc.unknown"));
     form.append(output);
 
+    const view = { zoom: 100, closed: new Set() };
+    let timer;
+    let active;
     let request = 0;
     form.oninput = () => {
+        clearTimeout(timer);
+        active?.abort();
         request++;
         submit.disabled = false;
         output.replaceChildren();
+        timer = setTimeout(() => {
+            if (form.isConnected && form.checkValidity()) form.requestSubmit();
+        }, 450);
     };
     form.onsubmit = async event => {
         event.preventDefault();
+        clearTimeout(timer);
         if (submit.disabled) return;
+        active = new AbortController();
+        const signal = owner
+            ? AbortSignal.any([owner.controller.signal, active.signal])
+            : active.signal;
         const id = ++request;
         const rows = items.map(item => ({
             item_id: recipe ? item.id : item.item_id,
@@ -95,7 +108,7 @@ export function calculator(items, recipe = null, signal) {
             if (id !== request) return;
             output.replaceChildren(results(data));
             if (mode.value === "recursive") {
-                output.prepend(recipeTree(data));
+                output.prepend(recipeTree(data, view));
                 const expanded = data.nodes.some(parent =>
                     parent.ingredients.some(child => data.nodes.some(n => n.item_id === child.id))
                 );
@@ -109,7 +122,11 @@ export function calculator(items, recipe = null, signal) {
                 output.append(line);
             }
         } catch (error) {
-            if (id !== request || signal?.aborted) return;
+            if (id !== request) return;
+            if (signal.aborted) {
+                output.replaceChildren();
+                return;
+            }
             const code = error.detail?.code;
             const key = ["unsupported", "missing", "yield", "depth", "cycle", "childYield", "overflow"].includes(code)
                 ? "calc." + code

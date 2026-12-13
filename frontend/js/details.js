@@ -51,7 +51,7 @@ function problem(container, error, retry) {
 
 function relation(item) {
     const button = action("details.show", () => {
-        history.push(current.item);
+        history.push({ state: current, top: dialog.scrollTop, focus: button });
         visit(item);
     });
     button.className = "relation";
@@ -89,7 +89,8 @@ function renderRelated(state, kind) {
         if (!rows.length) section.append(node("p", t(recipe ? "details.unavailable" : "details.empty")));
         for (const row of rows) section.append(relation(row));
         if (recipe && rows.length) {
-            section.append(calculator([state.item], part.data, state.controller.signal));
+            state.form ??= calculator([state.item], part.data, state);
+            section.append(state.form);
         }
     }
 }
@@ -195,7 +196,19 @@ export function closeDetails() {
 
 el("detail-close").addEventListener("click", closeDetails);
 el("detail-back").addEventListener("click", () => {
-    if (history.length) visit(history.pop());
+    if (!history.length) return;
+    current?.controller.abort();
+    const previous = history.pop();
+    current = previous.state;
+    current.controller = new AbortController();
+    setPickerItem(current.item);
+    render();
+    for (const kind of ["recipe", "uses"]) {
+        if (current[kind]?.loading) loadRelated(current, kind);
+    }
+    dialog.scrollTop = previous.top;
+    const target = previous.focus.isConnected ? previous.focus : el("item-title");
+    target.focus({ preventScroll: true });
 });
 dialog.addEventListener("cancel", event => {
     event.preventDefault();
@@ -208,3 +221,15 @@ dialog.addEventListener("click", event => {
         event.clientY < rect.top || event.clientY > rect.bottom) closeDetails();
 });
 document.addEventListener("languageChanged", render);
+
+document.addEventListener("treeitem", event => {
+    if (!dialog.open) {
+        openDetails(event.detail);
+    } else if (current.item.id === event.detail.id) {
+        dialog.scrollTop = 0;
+        el("item-title").focus({ preventScroll: true });
+    } else {
+        history.push({ state: current, top: dialog.scrollTop, focus: document.activeElement });
+        visit(event.detail);
+    }
+});
