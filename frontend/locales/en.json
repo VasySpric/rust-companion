@@ -50,5 +50,25 @@
         "tool": "Tools",
         "trap": "Traps",
         "weapon": "Weapons"
+    },
+    "details": {
+        "back": "Back",
+        "close": "Close",
+        "loading": "Loading details…",
+        "stack": "Stack size",
+        "bench": "Workbench",
+        "craft": "Craftable",
+        "yes": "Yes",
+        "no": "No",
+        "none": "None required",
+        "source": "How to obtain",
+        "recipe": "Ingredients",
+        "unavailable": "No recipe available in this catalog.",
+        "uses": "Used in saved recipes",
+        "empty": "No matching recipes saved yet.",
+        "missing": "Item not found.",
+        "show": "Show uses",
+        "pending": "Loading…",
+        "output": "Output per batch"
     }
 }

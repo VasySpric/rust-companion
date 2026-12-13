@@ -1,3 +1,4 @@
+import { openDetails, closeDetails } from "./details.js";
 import { apiRequest } from "./api.js";
 import { t } from "./i18n.js";
 
@@ -61,7 +62,13 @@ function itemCard(item) {
     name.textContent = item.display_name;
     const tag = document.createElement("small");
     tag.textContent = categoryName(item.category);
-    card.append(art, name, tag);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "item-open";
+    button.setAttribute("aria-label", item.display_name);
+    button.setAttribute("aria-haspopup", "dialog");
+    button.addEventListener("click", () => openDetails(item));
+    card.append(art, name, tag, button);
     return card;
 }
 
@@ -138,6 +145,7 @@ export function openCatalog(entries) {
 }
 
 export function closeCatalog() {
+    closeDetails();
     cancel();
     categories = [];
     category.replaceChildren();

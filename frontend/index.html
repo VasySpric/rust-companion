@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="./css/components.css">
     <link rel="stylesheet" href="./css/pages/auth.css">
     <link rel="stylesheet" href="./css/pages/catalog.css">
+    <link rel="stylesheet" href="./css/pages/details.css">
 </head>
 
 <body>
@@ -167,6 +168,34 @@
                 </nav>
             </section>
 
+            <dialog id="details" aria-labelledby="item-title">
+                <div class="detail-bar">
+                    <button type="button" id="detail-back" hidden>
+                        <span aria-hidden="true">←</span>
+                        <span data-i18n="details.back"></span>
+                    </button>
+                    <button type="button" id="detail-close" data-i18n-aria="details.close">
+                        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="detail-body">
+                    <div class="detail-hero">
+                        <div id="detail-icon"></div>
+                        <div>
+                            <div id="detail-category"></div>
+                            <h2 id="item-title" tabindex="-1"></h2>
+                            <code id="detail-code"></code>
+                            <p id="detail-description"></p>
+                        </div>
+                    </div>
+                    <div id="detail-status" role="status"></div>
+                    <dl id="detail-facts"></dl>
+                    <section id="ingredients"></section>
+                    <section id="uses"></section>
+                </div>
+            </dialog>
         </main>
 
         <footer class="footer">
