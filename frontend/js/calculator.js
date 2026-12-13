@@ -1,3 +1,4 @@
+import { recipeTree } from "./tree.js";
 import { apiRequest } from "./api.js";
 import { t } from "./i18n.js";
 
@@ -94,6 +95,7 @@ export function calculator(items, recipe = null, signal) {
             if (id !== request) return;
             output.replaceChildren(results(data));
             if (mode.value === "recursive") {
+                output.prepend(recipeTree(data));
                 const expanded = data.nodes.some(parent =>
                     parent.ingredients.some(child => data.nodes.some(n => n.item_id === child.id))
                 );

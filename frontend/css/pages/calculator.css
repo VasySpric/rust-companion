@@ -24,3 +24,73 @@
 }
 .calculator th { background: var(--color-surface-hover); }
 .calculator [role="alert"] { color: var(--color-error); }
+
+.calculator { grid-template-columns: minmax(0, 1fr); }
+.detail-bar { z-index: 1; }
+.tree-frame { margin-block: var(--space-2) var(--space-4); }
+.tree-frame figcaption {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-sm);
+    font-weight: var(--weight-semibold);
+}
+.tree-scroll {
+    overflow: auto;
+    max-height: 60vh;
+    padding-block: var(--space-4);
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+.tree-canvas { position: relative; margin-inline: auto; }
+.tree-canvas svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 2;
+}
+.tree-card {
+    position: absolute;
+    transform: translateX(-50%);
+    width: 128px;
+    padding: var(--space-2);
+    display: grid;
+    grid-template-rows: 56px 1fr auto;
+    justify-items: center;
+    align-items: center;
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-hover);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-xs);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.tree-recipe { border-top: 2px solid var(--color-accent); }
+.tree-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    color: var(--color-text-secondary);
+    background: var(--color-navigation);
+    font: var(--font-size-lg) var(--font-mono);
+}
+.tree-icon img, #details .tree-icon img {
+    grid-area: 1 / 1;
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    background: var(--color-surface);
+}
+.tree-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.tree-count { font-family: var(--font-mono); }
+.tree-recipe .tree-count { color: var(--color-accent-hover); }
+.tree-icon span { grid-area: 1 / 1; }

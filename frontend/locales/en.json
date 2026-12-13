@@ -99,6 +99,7 @@
         "removed": "Item removed."
     },
     "calc": {
+        "tree": "Recipe tree",
         "title": "Material calculator",
         "unit": "Calculation unit",
         "items": "Items",
