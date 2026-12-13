@@ -1,0 +1,26 @@
+.calculator {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+.calculator small, .calculator p {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+.calculator table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: var(--space-2);
+}
+.calculator :is(th, td) {
+    padding: var(--space-2);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+.calculator :is(th, td):last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.calculator th { background: var(--color-surface-hover); }
+.calculator [role="alert"] { color: var(--color-error); }

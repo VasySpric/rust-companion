@@ -1,3 +1,4 @@
+import { calculator } from "./calculator.js";
 import { apiRequest } from "./api.js";
 import { t } from "./i18n.js";
 
@@ -200,6 +201,7 @@ function entry(list, item) {
         run(page, async send => {
             const updated = await send(path, "PATCH", { quantity });
             item.quantity = updated.quantity;
+            drawList();
             input.value = item.quantity;
             message(status, "lists.saved", "success");
         });
@@ -258,6 +260,7 @@ function drawList() {
     }
     for (const item of list.items) body.append(entry(list, item));
     body.append(button("lists.browse", activateItems));
+    if (list.items.length) body.append(calculator(list.items));
 }
 
 el("create-list").onsubmit = event => {

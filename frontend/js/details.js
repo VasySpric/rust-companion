@@ -1,3 +1,4 @@
+import { calculator } from "./calculator.js";
 import { setPickerItem } from "./lists.js";
 import { apiRequest } from "./api.js";
 import { t } from "./i18n.js";
@@ -87,6 +88,9 @@ function renderRelated(state, kind) {
         }
         if (!rows.length) section.append(node("p", t(recipe ? "details.unavailable" : "details.empty")));
         for (const row of rows) section.append(relation(row));
+        if (recipe && rows.length) {
+            section.append(calculator([state.item], part.data, state.controller.signal));
+        }
     }
 }
 

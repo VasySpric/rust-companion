@@ -5,12 +5,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.middleware.request_logging import log_requests
-from app.routers import categories, items, lists
+from app.routers import categories, crafting, items, lists
 
 
 app = FastAPI(
     title="API",
-    version="0.4.0",
+    version="0.6.0",
 )
 
 
@@ -44,6 +44,7 @@ app.add_middleware(
 app.include_router(categories.router)
 app.include_router(items.router)
 app.include_router(lists.router)
+app.include_router(crafting.router)
 
 
 @app.get("/health", tags=["System"])
