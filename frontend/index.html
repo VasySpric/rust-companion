@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="./css/layout.css">
     <link rel="stylesheet" href="./css/components.css">
     <link rel="stylesheet" href="./css/pages/auth.css">
+    <link rel="stylesheet" href="./css/pages/catalog.css">
 </head>
 
 <body>
@@ -134,13 +135,36 @@
                 hidden
             >
 
-                <h1 data-i18n="navigation.categories"></h1>
+                <div class="catalog-title">
+                    <h1 data-i18n="navigation.items"></h1>
+                    <span id="total" class="text-mono"></span>
+                </div>
 
-                <ul
-                    id="category-list"
-                    class="category-list"
-                ></ul>
+                <form id="filters">
+                    <label class="search">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M15 15L22 22"/>
+                        </svg>
+                        <input id="search" class="input" type="search" maxlength="100"
+                            data-i18n-placeholder="catalog.search" data-i18n-aria="catalog.search">
+                    </label>
+                    <select id="category" class="select" data-i18n-aria="navigation.categories"></select>
+                    <label class="check">
+                        <input id="craftable" type="checkbox">
+                        <span data-i18n="catalog.craftable"></span>
+                    </label>
+                    <button type="reset" class="button button-secondary" data-i18n="catalog.reset"></button>
+                </form>
 
+                <div id="notice" role="status" aria-live="polite"></div>
+                <button id="retry" class="button button-secondary" data-i18n="catalog.retry" hidden></button>
+                <ul id="grid"></ul>
+                <nav id="pagination" data-i18n-aria="catalog.pages" hidden>
+                    <button id="prev" class="button button-secondary" data-i18n="catalog.prev"></button>
+                    <span id="position" class="text-mono"></span>
+                    <button id="next" class="button button-secondary" data-i18n="catalog.next"></button>
+                </nav>
             </section>
 
         </main>

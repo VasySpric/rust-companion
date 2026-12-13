@@ -62,6 +62,7 @@ export async function apiRequest(
         method,
         headers,
         body: body !== null ? JSON.stringify(body) : undefined,
+        cache: "no-store",
         redirect: "error",
         signal,
     });

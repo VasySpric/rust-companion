@@ -1,0 +1,85 @@
+.catalog-title, #filters, .check, #pagination {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.catalog-title {
+    text-transform: uppercase;
+    margin-bottom: var(--space-6);
+}
+
+#total {
+    color: var(--color-accent-hover);
+    font-size: var(--font-size-md);
+}
+
+#filters {
+    flex-wrap: wrap;
+    margin-bottom: var(--space-6);
+}
+
+.search {
+    flex: 1 1 280px;
+    position: relative;
+    min-width: 0;
+}
+
+.search .icon {
+    position: absolute;
+    left: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-text-secondary);
+    pointer-events: none;
+}
+
+.search input { padding-left: var(--space-10); }
+#category { flex: 0 1 220px; max-width: 100%; }
+.check { gap: var(--space-2); cursor: pointer; }
+.check input { accent-color: var(--color-accent); width: 16px; height: 16px; }
+#notice:not(:empty) { margin-block: var(--space-6); }
+
+#grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+    gap: var(--space-3);
+}
+
+.item-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.item-art {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.25;
+    background: radial-gradient(ellipse, var(--color-surface-hover), var(--color-surface));
+    color: var(--color-text-muted);
+    font: var(--font-size-2xl) var(--font-heading);
+}
+
+.item-art img {
+    width: 82%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    aspect-ratio: 1;
+}
+
+.item-card strong { font-weight: var(--weight-semibold); }
+.item-card small { margin-top: auto; color: var(--color-text-secondary); }
+#pagination { justify-content: center; margin-top: var(--space-8); }
+#position { white-space: nowrap; }
+
+@media (max-width: 600px) {
+    #filters, #pagination { gap: var(--space-3); }
+    #category, .search { flex: 1 1 100%; }
+    #filters button { margin-left: auto; }
+    #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #pagination button { padding-inline: var(--space-3); }
+}

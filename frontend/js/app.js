@@ -1,3 +1,4 @@
+import { openCatalog, closeCatalog } from "./catalog.js";
 import {
     apiRequest,
     ApiError,
@@ -18,7 +19,7 @@ const keyInput = document.getElementById("api-key");
 const loginButton = document.getElementById("login-button");
 const logoutButton = document.getElementById("logout-button");
 const errorMessage = document.getElementById("auth-error");
-const categoryList = document.getElementById("category-list");
+
 
 let loading = false;
 let currentError = null;
@@ -60,7 +61,7 @@ function showAuth() {
     logoutButton.hidden = true;
 
     keyInput.value = "";
-    categoryList.replaceChildren();
+    closeCatalog();
 
     document.title = t("auth.title");
 }
@@ -73,18 +74,8 @@ function showCatalog(categories) {
 
     keyInput.value = "";
 
-    categoryList.replaceChildren();
-
-    for (const category of categories) {
-        const element = document.createElement("li");
-
-        element.className = "category-label";
-        element.textContent = category.name;
-
-        categoryList.appendChild(element);
-    }
-
-    document.title = t("navigation.categories");
+    openCatalog(categories);
+    document.title = t("navigation.items");
 }
 
 
@@ -156,11 +147,14 @@ async function init() {
         keyInput.focus();
     });
 
-    document.addEventListener("unauthorized", showAuth);
+    document.addEventListener("unauthorized", () => {
+        showAuth();
+        showError("errors.unauthorized");
+    });
 
     document.addEventListener("languageChanged", () => {
         document.title = authPage.hidden
-            ? t("navigation.categories")
+            ? t("navigation.items")
             : t("auth.title");
 
         setLoading(loading);

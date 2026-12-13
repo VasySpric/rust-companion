@@ -22,5 +22,33 @@
     },
     "footer": {
         "source": "Data provided by"
+    },
+    "catalog": {
+        "search": "Search by item name or shortname",
+        "all": "All categories",
+        "craftable": "Craftable only",
+        "reset": "Clear filters",
+        "loading": "Loading items…",
+        "empty": "No matches. Try a different name or clear the filters.",
+        "retry": "Try again",
+        "pages": "Pages",
+        "prev": "Previous",
+        "next": "Next"
+    },
+    "categories": {
+        "ammo": "Ammo",
+        "attire": "Attire",
+        "component": "Components",
+        "construction": "Construction",
+        "electrical": "Electrical",
+        "food": "Food",
+        "fun": "Fun",
+        "general": "General",
+        "medical": "Medical",
+        "misc": "Miscellaneous",
+        "resource": "Resources",
+        "tool": "Tools",
+        "trap": "Traps",
+        "weapon": "Weapons"
     }
 }
