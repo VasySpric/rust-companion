@@ -70,5 +70,32 @@
         "show": "Show uses",
         "pending": "Loading…",
         "output": "Output per batch"
+    },
+    "lists": {
+        "name": "New list name",
+        "create": "Create",
+        "rename": "Rename",
+        "delete": "Delete list",
+        "save": "Save",
+        "remove": "Remove",
+        "quantity": "Quantity",
+        "addTo": "Add to list",
+        "add": "Add",
+        "new": "+ New list",
+        "empty": "Create your first list to start saving items.",
+        "blank": "This list is empty. Add an item from the catalog.",
+        "browse": "Browse items",
+        "added": "Added to “{name}”.",
+        "duplicate": "Already in this list. Edit the quantity in Lists.",
+        "confirmDelete": "Delete “{name}” and all its entries?",
+        "confirmRemove": "Remove “{name}” from the list?",
+        "loading": "Loading…",
+        "missing": "List or item not found. Reopen Lists to refresh.",
+        "invalid": "Enter a valid name and a whole quantity from 1 to 100000.",
+        "saved": "Saved.",
+        "title": "List name",
+        "cancel": "Cancel",
+        "deleted": "List deleted.",
+        "removed": "Item removed."
     }
 }

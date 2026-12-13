@@ -1,0 +1,77 @@
+#tabs, .list-form, .list-top, .entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+#tabs { margin-right: auto; gap: var(--space-6); }
+#tabs button {
+    min-height: var(--header-height);
+    padding: 0;
+    color: var(--color-text-secondary);
+    border-bottom: 3px solid transparent;
+    font-weight: var(--weight-semibold);
+}
+#tabs button[aria-current="page"], #tabs button:hover {
+    color: var(--color-text);
+    border-color: var(--color-accent);
+}
+
+#list-count { color: var(--color-accent-hover); }
+.list-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 3fr);
+    gap: var(--space-8);
+}
+.list-form .input:not(.qty), .list-form select { flex: 1 1 130px; min-width: 0; }
+.list-form .qty { width: 106px; }
+.list-form select { max-width: 100%; }
+#list-menu {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+}
+#list-menu button {
+    border-left: 3px solid transparent;
+    background: var(--color-navigation);
+    padding: var(--space-3);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+#list-menu button:hover, #list-menu button[aria-current="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-surface-hover);
+}
+.list-content { min-width: 0; }
+.list-top { margin-bottom: var(--space-4); }
+.list-top h2 { flex: 1; min-width: 110px; overflow-wrap: anywhere; }
+.list-top form { flex: 1; }
+.list-message:not(:empty), .list-empty {
+    padding-block: var(--space-3);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+.list-message[data-kind="error"]:not(:empty), .danger { color: var(--color-error); }
+.list-message[data-kind="success"]:not(:empty) { color: var(--color-success); }
+.entry {
+    border-top: 1px solid var(--color-border);
+    padding-block: var(--space-3);
+}
+.entry img { width: 56px; height: 56px; object-fit: contain; }
+.entry strong { flex: 1; min-width: 100px; overflow-wrap: anywhere; }
+.entry .list-form { gap: var(--space-2); }
+.list-layout button:disabled, #list-picker button:disabled { opacity: .55; }
+@media (max-width: 820px) {
+    .list-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+    .header-inner { flex-wrap: wrap; }
+    #list-menu { max-height: 200px; overflow: auto; }
+    .entry form { flex-basis: 100%; }
+}
+@media (max-width: 530px) {
+    .header-actions { gap: var(--space-2); margin-block: var(--space-2); }
+    #tabs { order: 2; width: 100%; }
+    #tabs button { min-height: var(--control-height); }
+    #lists-page .button { padding-inline: var(--space-3); }
+    .entry .qty { width: 90px; }
+}

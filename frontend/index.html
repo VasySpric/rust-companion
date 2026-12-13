@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="./css/pages/auth.css">
     <link rel="stylesheet" href="./css/pages/catalog.css">
     <link rel="stylesheet" href="./css/pages/details.css">
+    <link rel="stylesheet" href="./css/pages/lists.css">
 </head>
 
 <body>
@@ -40,6 +41,11 @@
 
         <header class="header">
             <div class="container header-inner">
+
+                <nav id="tabs" hidden>
+                    <button id="tab-items" data-i18n="navigation.items"></button>
+                    <button id="tab-lists" data-i18n="navigation.lists"></button>
+                </nav>
 
                 <div class="header-actions">
 
@@ -168,6 +174,27 @@
                 </nav>
             </section>
 
+            <section id="lists-page" class="container page" hidden>
+                <div class="catalog-title">
+                    <h1 data-i18n="navigation.lists"></h1>
+                    <span class="text-mono" id="list-count"></span>
+                </div>
+                <div class="list-layout">
+                    <aside>
+                        <form id="create-list" class="list-form">
+                            <input id="new-name" class="input" data-i18n-aria="lists.name"
+                                data-i18n-placeholder="lists.name" required maxlength="150">
+                            <button class="button button-primary" data-i18n="lists.create"></button>
+                        </form>
+                        <div id="list-menu"></div>
+                    </aside>
+                    <div class="list-content">
+                        <div class="list-message" id="list-message" role="status"></div>
+                        <div id="list-body"></div>
+                    </div>
+                </div>
+            </section>
+
             <dialog id="details" aria-labelledby="item-title">
                 <div class="detail-bar">
                     <button type="button" id="detail-back" hidden>
@@ -192,6 +219,16 @@
                     </div>
                     <div id="detail-status" role="status"></div>
                     <dl id="detail-facts"></dl>
+                    <section id="list-picker" hidden>
+                        <button id="start-add" class="button button-primary" data-i18n="lists.addTo"></button>
+                        <form id="add-item" class="list-form" hidden>
+                            <select class="select" id="destination" data-i18n-aria="navigation.lists"></select>
+                            <input class="input" id="inline-name" maxlength="150" data-i18n-placeholder="lists.name" data-i18n-aria="lists.name" hidden>
+                            <input class="input qty" id="add-qty" type="number" value="1" min="1" max="100000" required data-i18n-aria="lists.quantity">
+                            <button class="button button-primary" data-i18n="lists.add"></button>
+                        </form>
+                        <div class="list-message" id="add-message" role="status"></div>
+                    </section>
                     <section id="ingredients"></section>
                     <section id="uses"></section>
                 </div>

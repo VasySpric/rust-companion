@@ -1,3 +1,4 @@
+import { setPickerItem } from "./lists.js";
 import { apiRequest } from "./api.js";
 import { t } from "./i18n.js";
 
@@ -150,6 +151,7 @@ function render() {
 
 async function visit(item) {
     current?.controller.abort();
+    setPickerItem(null);
     const state = { item, controller: new AbortController(), loading: true };
     current = state;
     render();
@@ -165,6 +167,7 @@ async function visit(item) {
     }
     if (current !== state) return;
     state.loading = false;
+    if (!state.error) setPickerItem(state.item);
     render();
     if (!state.error && supported.has(state.item.shortname)) loadRelated(state, "recipe");
 }
@@ -176,6 +179,7 @@ export function openDetails(item) {
 }
 
 export function closeDetails() {
+    setPickerItem(null);
     current?.controller.abort();
     current = null;
     history.length = 0;

@@ -1,3 +1,4 @@
+import { resetLists, activateItems, updateTitle } from "./lists.js";
 import { openCatalog, closeCatalog } from "./catalog.js";
 import {
     apiRequest,
@@ -62,6 +63,7 @@ function showAuth() {
 
     keyInput.value = "";
     closeCatalog();
+    resetLists();
 
     document.title = t("auth.title");
 }
@@ -74,6 +76,7 @@ function showCatalog(categories) {
 
     keyInput.value = "";
 
+    activateItems();
     openCatalog(categories);
     document.title = t("navigation.items");
 }
@@ -153,9 +156,8 @@ async function init() {
     });
 
     document.addEventListener("languageChanged", () => {
-        document.title = authPage.hidden
-            ? t("navigation.items")
-            : t("auth.title");
+        if (authPage.hidden) updateTitle();
+        else document.title = t("auth.title");
 
         setLoading(loading);
 
