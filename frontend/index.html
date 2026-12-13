@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="theme-color" content="#151515">
+
+    <title>API access</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Oswald:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/reset.css">
+    <link rel="stylesheet" href="./css/typography.css">
+    <link rel="stylesheet" href="./css/layout.css">
+    <link rel="stylesheet" href="./css/components.css">
+    <link rel="stylesheet" href="./css/pages/auth.css">
+</head>
+
+<body>
+    <div class="app">
+
+        <header class="header">
+            <div class="container header-inner">
+
+                <div class="header-actions">
+
+                    <select
+                        id="language-select"
+                        class="select"
+                        data-i18n-aria="navigation.language"
+                    ></select>
+
+                    <button
+                        id="logout-button"
+                        class="button button-secondary"
+                        data-i18n="navigation.logout"
+                        hidden
+                    ></button>
+
+                </div>
+
+            </div>
+        </header>
+
+        <main class="main">
+
+            <section id="auth-page" class="auth-page">
+
+                <div class="panel auth-panel">
+
+                    <h1
+                        class="auth-title"
+                        data-i18n="auth.title"
+                    ></h1>
+
+                    <form id="auth-form" class="auth-form">
+
+                        <div class="field">
+
+                            <label
+                                for="api-key"
+                                class="field-label"
+                                data-i18n="auth.key"
+                            ></label>
+
+                            <input
+                                id="api-key"
+                                class="input"
+                                type="password"
+                                autocomplete="off"
+                                spellcheck="false"
+                                data-i18n-placeholder="auth.placeholder"
+                                required
+                            >
+
+                        </div>
+
+                        <p
+                            id="auth-error"
+                            class="error-message"
+                            role="alert"
+                            hidden
+                        ></p>
+
+                        <button
+                            id="login-button"
+                            class="button button-primary button-full"
+                            type="submit"
+                        >
+                            <span data-i18n="auth.submit"></span>
+
+                            <svg
+                                class="icon"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M5 12h14"/>
+                                <path d="m12 5 7 7-7 7"/>
+                            </svg>
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+            <section
+                id="catalog-page"
+                class="container page"
+                hidden
+            >
+
+                <h1 data-i18n="navigation.categories"></h1>
+
+                <ul
+                    id="category-list"
+                    class="category-list"
+                ></ul>
+
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="container footer-inner">
+
+                <a
+                    href="https://rust.wiki/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <span data-i18n="footer.source"></span>
+                    rust.wiki
+                </a>
+
+            </div>
+        </footer>
+
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>

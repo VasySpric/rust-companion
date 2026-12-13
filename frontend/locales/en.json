@@ -1,0 +1,26 @@
+{
+    "navigation": {
+        "categories": "Categories",
+        "items": "Items",
+        "lists": "Lists",
+        "logout": "Sign out",
+        "language": "Language"
+    },
+    "auth": {
+        "title": "API access",
+        "key": "API key",
+        "placeholder": "Enter your API key",
+        "submit": "Continue",
+        "loading": "Connecting..."
+    },
+    "errors": {
+        "unauthorized": "Invalid or missing API key.",
+        "network": "Unable to connect to the server.",
+        "rateLimit": "Too many requests. Try again in {seconds} s.",
+        "unavailable": "Service temporarily unavailable.",
+        "unknown": "An unexpected error occurred."
+    },
+    "footer": {
+        "source": "Data provided by"
+    }
+}
