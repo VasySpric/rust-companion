@@ -71,8 +71,7 @@ def test_invalid_limit(mock_db):
 
 
 def test_item_not_found(mock_db):
-    result = mock_db.execute.return_value.mappings.return_value
-    result.one_or_none.return_value = None
+    mock_db.get.return_value = None
 
     response = client.get("/items/99999999")
 

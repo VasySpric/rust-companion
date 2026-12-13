@@ -1,7 +1,7 @@
 import httpx
 
 from app.config import settings
-from app.schemas.rustwiki import RustWikiItem, RustWikiItemsPage
+from app.schemas.rustwiki import RustWikiItem, RustWikiItemsPage, RustWikiItemResponse
 
 
 BASE_URL = "https://rust.wiki/api/v1/"
@@ -74,3 +74,28 @@ def fetch_all_items() -> list[RustWikiItem]:
         raise ValueError("Duplicate items received")
 
     return items
+
+
+def fetch_item_details(shortname: str) -> RustWikiItemResponse:
+    headers = {
+        "X-API-Key": settings.rust_wiki_api_key,
+    }
+
+    with httpx.Client(
+        base_url=BASE_URL,
+        headers=headers,
+        timeout=10.0,
+    ) as client:
+
+        response = client.get(f"items/{shortname}")
+
+        response.raise_for_status()
+
+        data = RustWikiItemResponse.model_validate(
+            response.json()
+        )
+
+        if data.item.shortname != shortname:
+            raise ValueError("Unexpected item received")
+
+        return data
