@@ -112,6 +112,7 @@ def get_item_by_id(
         return None
 
     row = dict(row)
-    row["has_recipe"] = ((row["is_craftable"] and row["shortname"] in SUPPORTED_RECIPES) or
-                         db.scalar(select(Recipe.id).where(Recipe.item_id == item_id)) is not None)
+    row["has_recipe"] = db.scalar(
+        select(Recipe.id).where(Recipe.item_id == item_id)
+    ) is not None
     return ItemDetails.model_validate(row)

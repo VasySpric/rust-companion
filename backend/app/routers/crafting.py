@@ -67,7 +67,7 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         item = db.get(Item, item_id)
         if item is None:
             raise HTTPException(404, "Item not found")
-        if item_id not in stored and item.shortname not in SUPPORTED_RECIPES:
+        if item_id not in stored:
             raise HTTPException(422, {"code": "unsupported", "item_id": item_id})
         targets.append(item)
 
@@ -94,7 +94,7 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         height = 1
         for material in recipe.ingredients:
             materials[material.id] = material
-            if recursive and (material.id in stored or material.shortname in SUPPORTED_RECIPES):
+            if recursive and material.id in stored:
                 child = db.get(Item, material.id)
                 if child is None:
                     raise HTTPException(409, {"code": "missing", "item_id": material.id})
