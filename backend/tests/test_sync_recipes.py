@@ -90,3 +90,24 @@ def test_dataset():
         get.return_value.json.return_value["total"] = 2
         with pytest.raises(ValueError):
             fetch_dataset()
+
+
+def test_new_category_auto_import(db, catalog):
+    catalog[0].category = "new-category"
+    catalog[0].shortname = "new.item"
+    sync_catalog(db, catalog)
+    db.flush()
+    data = {"new.item": bundle()["new.shirt"]}
+    stats = refresh(db, catalog, data)
+    assert stats["created"] == stats["matched"] == 1
+    assert stats["pending"] == stats["missing"] == 0
+    assert refresh(db, catalog, data)["unchanged"] == 1
+
+
+def test_bad_record_does_not_block_others(db, catalog):
+    data = bundle()
+    data["cloth"] = {"craftable": False, "recipe": None}
+    data["unknown"] = data["new.shirt"]
+    stats = refresh(db, catalog, data)
+    assert stats["pending"] == 2
+    assert stats["created"] == 1

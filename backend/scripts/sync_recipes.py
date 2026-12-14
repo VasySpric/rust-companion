@@ -3,7 +3,7 @@ import argparse
 from collections import Counter
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -12,13 +12,6 @@ from app.database import SessionLocal
 from app.models import Item, Recipe, RecipeIngredient
 from app.services.catalog import sync_catalog
 from app.services.rustwiki import BASE_URL, fetch_all_items
-
-HOME = {
-    "bed", "chair", "table", "sofa", "rug", "fridge", "shelves", "locker",
-    "sleepingbag", "planter", "composter", "furnace", "waterbarrel",
-    "sign", "pictureframe", "ceilinglight", "lantern", "tunalight",
-    "scarecrow", "campfire", "bbq", "mixingtable", "waterpurifier",
-}
 
 
 class Part(BaseModel):
@@ -29,12 +22,6 @@ class Part(BaseModel):
 class Entry(BaseModel):
     craftable: bool = Field(strict=True)
     recipe: list[Part]
-
-
-def eligible(row):
-    return (row.category in {"attire", "food"}
-            or row.shortname.startswith("box.wooden.") or row.shortname == "box.wooden"
-            or row.shortname.split(".")[0] in HOME)
 
 
 def fetch_dataset():
@@ -60,20 +47,32 @@ def refresh(db, catalog, dataset):
     for row in db.scalars(select(RecipeIngredient)):
         current.setdefault(row.recipe_id, {})[row.ingredient_item_id] = row.quantity
     names = {row.shortname for row in catalog}
+    stats["craftable"] = sum(row.is_craftable for row in catalog)
+    stats["pending"] = 0
+
+    def pending(name, reason):
+        stats["pending"] += 1
+        print(f"Pending {name!r}: {reason}")
+
+    for name in sorted(dataset.keys() - names):
+        raw = dataset[name]
+        if isinstance(raw, dict) and (raw.get("recipe") or raw.get("craftable")):
+            pending(name, "not present in catalog")
+
     for row in catalog:
-        if not eligible(row):
-            if row.is_craftable:
-                stats["outside_scope"] += 1
-            continue
         item = items[row.shortname]
         old = recipes.get(item.id)
         if row.shortname not in dataset:
             if row.is_craftable or old:
-                stats["pending"] += 1
+                pending(row.shortname, "missing from dataset")
             continue
-        entry = Entry.model_validate(dataset[row.shortname])
+        try:
+            entry = Entry.model_validate(dataset[row.shortname])
+        except ValidationError:
+            pending(row.shortname, "invalid recipe format")
+            continue
         if entry.craftable != row.is_craftable or bool(entry.recipe) != entry.craftable:
-            stats["pending"] += 1
+            pending(row.shortname, "inconsistent flags or empty recipe")
             continue
         if not entry.craftable:
             if old:
@@ -81,11 +80,14 @@ def refresh(db, catalog, dataset):
                 stats["removed"] += 1
             continue
         if any(part.shortname not in names for part in entry.recipe):
-            stats["pending"] += 1
+            pending(row.shortname, "unknown ingredient")
             continue
         quantities = Counter()
         for part in entry.recipe:
             quantities[items[part.shortname].id] += part.quantity
+        if max(quantities.values()) > 2147483647:
+            pending(row.shortname, "quantity exceeds database limit")
+            continue
         if old and current.get(old.id) == quantities:
             stats["unchanged"] += 1
             continue
@@ -100,6 +102,8 @@ def refresh(db, catalog, dataset):
         for key, count in quantities.items():
             db.add(RecipeIngredient(recipe_id=old.id, ingredient_item_id=key, quantity=count))
     db.flush()
+    stats["matched"] = stats["created"] + stats["updated"] + stats["unchanged"]
+    stats["missing"] = stats["craftable"] - stats["matched"]
     return stats
 
 
