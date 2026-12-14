@@ -11,7 +11,6 @@ from app.config import settings
 from app.database import SessionLocal
 from app.models import Item, Recipe, RecipeIngredient
 from app.services.catalog import sync_catalog
-from app.services.recipes import SUPPORTED_RECIPES
 from app.services.rustwiki import BASE_URL, fetch_all_items
 
 HOME = {
@@ -34,7 +33,7 @@ class Entry(BaseModel):
 
 def eligible(row):
     return (row.category in {"attire", "food"}
-            or row.shortname in SUPPORTED_RECIPES
+            or row.shortname.startswith("box.wooden.") or row.shortname == "box.wooden"
             or row.shortname.split(".")[0] in HOME)
 
 

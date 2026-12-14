@@ -12,7 +12,6 @@ from app.schemas.recipe import (
 from app.services.item_details import ensure_item_details
 from app.services.items import get_item_by_id, get_items
 from app.services.recipes import (
-    SUPPORTED_RECIPES,
     get_item_uses,
     get_recipe,
 )
@@ -77,12 +76,6 @@ def read_recipe(
 ) -> RecipeResponse:
 
     recipe = get_recipe(db, item_id)
-    if recipe is None:
-        item = db.get(Item, item_id)
-        if item and item.shortname in SUPPORTED_RECIPES:
-            ensure_item_details(db, item_id)
-            recipe = get_recipe(db, item_id)
-
     if recipe is None:
         raise HTTPException(
             status_code=404,

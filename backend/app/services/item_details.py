@@ -8,7 +8,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Item, Recipe
-from app.services.recipes import SUPPORTED_RECIPES, save_recipe
 from app.services.rustwiki import fetch_item_details
 
 
@@ -51,12 +50,6 @@ def ensure_item_details(
         item.description = data.item.description
         item.stack_size = data.item.stack_size
         item.workbench_tier = data.item.workbench_tier
-
-        if (item.shortname in SUPPORTED_RECIPES and item.is_craftable
-                and data.recipe and db.scalar(
-                    select(Recipe.id).where(Recipe.item_id == item.id)
-                ) is None):
-            save_recipe(db, item, data.recipe)
 
         item.details_loaded_at = datetime.now(timezone.utc)
 

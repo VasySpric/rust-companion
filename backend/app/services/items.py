@@ -4,7 +4,6 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Category, Item, Recipe
-from app.services.recipes import SUPPORTED_RECIPES
 from app.schemas.item import ItemDetails, ItemPage, ItemSummary
 
 

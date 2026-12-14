@@ -16,7 +16,6 @@ row = {"item_id": 1, "quantity": 5}
 @pytest.fixture
 def recipes(monkeypatch):
     db = Mock()
-    db.execute.return_value.scalars.return_value.all.return_value = []
     db.get.side_effect = lambda _, i: SimpleNamespace(
         id=i, icon_url=None, shortname={1: "chair", 2: "table"}.get(i, "wood"), display_name=str(i)
     )
@@ -24,7 +23,7 @@ def recipes(monkeypatch):
         IngredientResponse(id=10, shortname="board", display_name="Board",
                            icon_url=None, quantity=3)
     ]) for i in (1, 2)}
-    monkeypatch.setattr(crafting, "ensure_item_details", lambda db, i: None)
+    db.execute.return_value.scalars.return_value.all.side_effect = lambda: list(data)
     monkeypatch.setattr(crafting, "get_recipe", lambda db, i: data.get(i))
     monkeypatch.setitem(app.dependency_overrides, crafting.get_db, lambda: db)
     monkeypatch.setitem(app.dependency_overrides, crafting.get_current_api_key, lambda: True)
@@ -64,7 +63,7 @@ def test_invalid(recipes, quantity):
 
 def test_no_partial_results(recipes):
     for i, expected in [(3, 422), (2, 409)]:
-        recipes.pop(2, None)
+        recipes[2].ingredients = []
         response = client.post(url, json={"items": [row, dict(row, item_id=i)]})
         assert response.status_code == expected
         assert "totals" not in response.json()
@@ -79,8 +78,7 @@ def recursive(items, unit="batches"):
     return client.post(url, json={"mode": "recursive", "items": items, "unit": unit})
 
 
-def test_shared_branch(recipes, monkeypatch):
-    monkeypatch.setattr(crafting, "SUPPORTED_RECIPES", {"chair", "table", "board"})
+def test_shared_branch(recipes):
     recipes[10] = RecipeResponse(item_id=10, output_quantity=4,
                                  ingredients=[part(20, "wood", 2)])
     items = [row, dict(row, item_id=2)]

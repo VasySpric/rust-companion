@@ -53,7 +53,7 @@ def test_new_recipe(db, catalog):
     assert get_recipe(db, item_id).ingredients[0].quantity == 7
     data = Calculation(unit="batches", mode="recursive",
                        items=[{"item_id": item_id, "quantity": 2}])
-    with patch("app.routers.crafting.ensure_item_details") as fetch:
+    with patch("app.services.item_details.fetch_item_details") as fetch:
         assert calculate(data, db).totals[0].quantity == 14
         fetch.assert_not_called()
 

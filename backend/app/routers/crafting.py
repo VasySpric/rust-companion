@@ -10,8 +10,7 @@ from app.database import get_db
 from app.dependencies.auth import get_current_api_key
 from app.models import Item, Recipe
 from app.schemas.recipe import IngredientResponse
-from app.services.item_details import ensure_item_details
-from app.services.recipes import SUPPORTED_RECIPES, get_recipe
+from app.services.recipes import get_recipe
 
 MAX_DEPTH = 12
 
@@ -85,8 +84,6 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         if item.id in recipes:
             return heights[item.id]
 
-        if item.id not in stored:
-            ensure_item_details(db, item.id)
         recipe = get_recipe(db, item.id)
         if not recipe or not recipe.ingredients:
             raise HTTPException(409, {"code": "missing", "item_id": item.id})
