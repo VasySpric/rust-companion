@@ -155,3 +155,7 @@ html:has(.tree-panel:modal) { overflow: hidden; }
     background: var(--color-surface-hover);
     border-color: var(--color-accent);
 }
+.tree-scroll { overflow-anchor: none; }
+.tree-canvas { overflow: clip; }
+.tree-control[aria-pressed="true"] { border-color: var(--color-accent); }
+.tree-panel:modal .tree-scroll { min-height: 0; }

@@ -1,8 +1,8 @@
 import { t } from "./i18n.js";
 
-const pitch = 144;
+const cardWidth = 128;
 const height = 136;
-const gap = 40;
+const gap = 48;
 
 function element(tag, className, text = "") {
     const node = document.createElement(tag);
@@ -67,14 +67,40 @@ export function recipeTree(data, view) {
         return control;
     }
 
-    function zoom(value) {
-        view.zoom = Math.max(50, Math.min(200, value));
-        canvas.style.zoom = view.zoom + "%";
-        reset.textContent = view.zoom + "%";
-        less.disabled = view.zoom === 50;
-        more.disabled = view.zoom === 200;
+    let size;
+    let animation;
+    let previous = new Map();
+    const batches = new Map(data.batches.map(row => [row.item_id, row.batches]));
+    const recipes = new Map(data.nodes.map(row => [row.item_id, row]));
+    const uses = new Map();
+    for (const id of data.roots) uses.set(id, 1);
+    for (const row of data.nodes) {
+        for (const edge of row.ingredients) uses.set(edge.id, (uses.get(edge.id) || 0) + 1);
     }
 
+    function zoom(value, fitting = false) {
+        view.fit = fitting;
+        view.zoom = Math.max(fitting ? 1 : 25, Math.min(200, value));
+        canvas.style.zoom = view.zoom + "%";
+        reset.textContent = view.zoom + "%";
+        less.disabled = view.zoom <= 25;
+        more.disabled = view.zoom >= 200;
+        fit.setAttribute("aria-pressed", String(fitting));
+        viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    }
+
+    function fitTree() {
+        if (!frame.isConnected || !size || !viewport.clientWidth) return;
+        const available = panel.matches(":modal")
+            ? viewport.clientHeight : window.innerHeight * 0.6;
+        const scale = Math.min(1, (viewport.clientWidth - 4) / size.width,
+                              (available - 38) / size.height);
+        zoom(Math.floor(scale * 100), true);
+        viewport.scrollTop = 0;
+    }
+
+    const fit = button(t("calc.fit"), "fit", fitTree);
+    fit.dataset.i18n = "calc.fit";
     const less = button("−", "zoomOut", () => zoom(view.zoom - 25));
     const reset = button("", "resetZoom", () => zoom(100));
     const more = button("+", "zoomIn", () => zoom(view.zoom + 25));
@@ -87,6 +113,7 @@ export function recipeTree(data, view) {
         full.dataset.i18n = full.dataset.i18nAria = key;
         full.textContent = t(key);
         full.setAttribute("aria-label", t(key));
+        if (view.fit) fitTree();
         full.focus({ preventScroll: true });
     }
     panel.oncancel = event => {
@@ -95,106 +122,183 @@ export function recipeTree(data, view) {
     };
     full.dataset.i18n = "calc.full";
     full.textContent = t("calc.full");
-    tools.append(less, reset, more, full);
-    zoom(view.zoom);
+    tools.append(less, reset, more, fit, full);
+    zoom(view.zoom, Boolean(view.fit));
     draw();
+    const observer = new ResizeObserver(() => {
+        if (view.fit && !animation) fitTree();
+    });
+    observer.observe(viewport);
+    requestAnimationFrame(() => {
+        if (!view.fit) viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    });
     return frame;
 
-    function draw() {
-        canvas.replaceChildren();
-        const visible = new Set(data.roots);
+    // Pack the left and right contours at each depth, not entire rows.
+    function layout(id, key, edge, depth) {
+        const recipe = recipes.get(id);
+        const node = { id, key, item: recipe ?? edge, depth, children: [],
+                       left: [0], right: [0], offset: 0 };
+        if (!recipe || view.closed.has(key)) return node;
 
-        const batches = new Map(data.batches.map(row => [row.item_id, row.batches]));
+        const left = [], right = [];
+        for (const part of recipe.ingredients) {
+            const child = layout(part.id, key + "/" + part.id, part, depth + 1);
+            let shift = 0;
+            for (let i = 0; i < Math.min(right.length, child.left.length); i++) {
+                const space = i === 0 ? 16 : 32;
+                shift = Math.max(shift, right[i] + cardWidth + space - child.left[i]);
+            }
+            child.offset = shift;
+            node.children.push(child);
+            child.left.forEach((x, i) => {
+                left[i] ??= x + shift;
+                right[i] = child.right[i] + shift;
+            });
+        }
+        if (node.children.length) {
+            // Balance both sides of the middle child (or middle pair).
+            const count = node.children.length;
+            if (count >= 3) {
+                const middle = (count - 1) / 2;
+                const a = node.children[Math.floor(middle)].offset;
+                const b = node.children[Math.ceil(middle)].offset;
+                const delta = a + b - node.children.at(-1).offset;
+                if (delta > 0) node.children.at(-1).offset += delta;
+                if (delta < 0) node.children[0].offset += delta;
+                left.length = right.length = 0;
+                for (const child of node.children) {
+                    child.left.forEach((x, i) => {
+                        left[i] ??= x + child.offset;
+                        right[i] = child.right[i] + child.offset;
+                    });
+                }
+            }
+            const center = (node.children[0].offset + node.children.at(-1).offset) / 2;
+            for (const child of node.children) child.offset -= center;
+            node.left.push(...left.map(x => x - center));
+            node.right.push(...right.map(x => x - center));
+        }
+        return node;
+    }
+
+    function draw(focusKey) {
+        cancelAnimationFrame(animation);
+        const oldSize = size;
         const nodes = new Map();
-        for (const row of data.nodes) nodes.set(row.item_id, { item: row, level: 0 });
-
-
-        // The API returns parents before children. Shared ingredients appear once.
-        const links = [];
-        for (const recipe of data.nodes) {
-            if (!visible.has(recipe.item_id) || view.closed.has(recipe.item_id)) continue;
-            const from = nodes.get(recipe.item_id);
-            for (const ingredient of recipe.ingredients) {
-                // Each terminal edge has its own quantity. Recipes stay pooled.
-                const key = batches.has(ingredient.id)
-                    ? ingredient.id : recipe.item_id + "/" + ingredient.id;
-                if (!nodes.has(key)) nodes.set(key, { item: ingredient, level: 0 });
-                visible.add(key);
-                const to = nodes.get(key);
-                to.level = Math.max(to.level, from.level + 1);
-                links.push({ from, to });
-            }
+        let width = 0, levels = 0;
+        function place(node, x, parent) {
+            node.x = x;
+            node.y = node.depth * (height + gap);
+            node.parent = parent;
+            nodes.set(node.key, node);
+            for (const child of node.children) place(child, x + child.offset, node);
         }
-        const levels = [];
-        function place(point) {
-            (levels[point.level] ??= []).push(point);
+        for (const id of data.roots) {
+            const root = layout(id, String(id), null, 0);
+            const radius = Math.max(...root.right, ...root.left.map(x => -x)) + cardWidth / 2;
+            place(root, width + radius + 8);
+            width += 2 * radius + 32;
+            levels = Math.max(levels, root.left.length);
         }
-        for (const id of nodes.keys()) if (!visible.has(id)) nodes.delete(id);
-        nodes.forEach(place);
-        // Reserve a lane for links that skip a level.
-        for (const link of links) {
-            link.via = [];
-            for (let level = link.from.level + 1; level < link.to.level; level++) {
-                const point = { level };
-                place(point);
-                link.via.push(point);
-            }
-        }
-        const width = Math.max(...levels.map(row => row.length)) * pitch;
-        canvas.style.width = width + "px";
-        canvas.style.height = (levels.length * (height + gap) - gap) + "px";
-        levels.forEach((row, level) => row.forEach((point, index) => {
-            point.x = width / 2 + (index - (row.length - 1) / 2) * pitch;
-            point.y = level * (height + gap);
-        }));
-
+        const target = { width: width - 16, height: levels * (height + gap) - gap };
+        const animate = focusKey && !matchMedia("(prefers-reduced-motion: reduce)").matches;
         const ns = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(ns, "svg");
         svg.setAttribute("aria-hidden", "true");
-        canvas.append(svg);
-        for (const { from, via, to } of links) {
-            const path = document.createElementNS(ns, "path");
-            let d = "M" + from.x + " " + (from.y + height);
-            let x = from.x;
-            for (const point of [...via, to]) {
-                const mid = point.y - gap / 2;
-                if (levels[point.level - 1].length === 1) {
-                    d += " V" + mid + " H" + point.x + " V" + point.y;
-                } else {
-                    d += ` C${x} ${mid} ${point.x} ${mid} ${point.x} ${point.y}`;
-                }
-                x = point.x;
-                if (point !== to) d += " v" + height;
-            }
-            path.setAttribute("d", d);
-            svg.append(path);
-        }
-        for (const [id, point] of nodes) {
-            const box = card(point.item, batches.get(id));
-            box.style.left = point.x + "px";
-            box.style.top = point.y + "px";
+        const fragment = document.createDocumentFragment();
+        fragment.append(svg);
+
+        for (const node of nodes.values()) {
+            const { id, key, item } = node;
+            const old = previous.get(key);
+            node.start = old?.pos ?? previous.get(focusKey)?.pos ?? node.x;
+            node.added = !old;
+            const box = old?.box ?? card(item, batches.get(id));
+            node.box = box;
+            box.style.top = node.y + "px";
             box.style.height = height + "px";
-            const open = box.querySelector(".tree-open");
-            open.onclick = () => {
+            box.querySelector(".tree-open").onclick = event => {
                 if (panel.matches(":modal")) toggleFull(false);
-                open.focus({ preventScroll: true });
+                event.currentTarget.focus({ preventScroll: true });
                 frame.dispatchEvent(new CustomEvent("treeitem", {
-                    bubbles: true, detail: { ...point.item, id: point.item.id ?? id },
+                    bubbles: true, detail: { ...item, id },
                 }));
             };
-            if (batches.has(id)) {
-                const closed = view.closed.has(id);
+            if (recipes.has(id)) {
+                if (!old && uses.get(id) > 1) {
+                    const label = box.querySelector(".tree-count span");
+                    label.dataset.i18n = "calc.shared";
+                    label.textContent = t("calc.shared");
+                }
+                const closed = view.closed.has(key);
+                box.querySelector(".tree-control")?.remove();
                 const toggle = button(closed ? "+" : "−", closed ? "expand" : "collapse", () => {
-                    if (closed) view.closed.delete(id);
-                    else view.closed.add(id);
-                    draw();
-                    canvas.querySelector('[data-branch="' + id + '"]').focus({ preventScroll: true });
+                    if (closed) view.closed.delete(key);
+                    else view.closed.add(key);
+                    draw(key);
                 });
                 toggle.dataset.branch = id;
                 toggle.setAttribute("aria-expanded", String(!closed));
                 box.append(toggle);
             }
-            canvas.append(box);
+            fragment.append(box);
+            if (node.parent) {
+                node.path = document.createElementNS(ns, "path");
+                svg.append(node.path);
+            }
         }
+        const leaving = [];
+        if (animate) {
+            for (const [key, old] of previous) {
+                if (nodes.has(key)) continue;
+                old.box.inert = true;
+                fragment.append(old.box);
+                if (old.path) svg.append(old.path);
+                leaving.push(old);
+            }
+        }
+        canvas.replaceChildren(fragment);
+        previous = nodes;
+        const start = performance.now();
+        function paint(now) {
+            const progress = animate ? Math.min(1, Math.max(0, (now - start) / 180)) : 1;
+            const t = 1 - (1 - progress) ** 3;
+            const mix = (a, b) => a + (b - a) * t;
+            size = { width: mix(oldSize?.width ?? target.width, target.width),
+                     height: mix(oldSize?.height ?? target.height, target.height) };
+            canvas.style.width = size.width + "px";
+            canvas.style.height = size.height + "px";
+            if (view.fit) fitTree();
+            for (const node of nodes.values()) {
+                node.pos = mix(node.start, node.x);
+                node.box.style.left = node.pos + "px";
+                node.box.style.opacity = node.added ? t : 1;
+                if (node.path) {
+                    node.path.style.opacity = node.added ? t : 1;
+                    node.path.setAttribute("d", connector(node.parent.pos, node.pos, node.y));
+                }
+            }
+            for (const old of leaving) {
+                old.box.style.opacity = 1 - t;
+                if (old.path) old.path.style.opacity = 1 - t;
+                if (progress === 1) {
+                    old.box.remove();
+                    old.path?.remove();
+                }
+            }
+            animation = progress < 1 ? requestAnimationFrame(paint) : null;
+        }
+        paint(start);
+        if (focusKey) nodes.get(focusKey).box.querySelector(".tree-control").focus({preventScroll:true});
     }
+}
+
+function connector(from, to, bottom) {
+    const top = bottom - gap;
+    const mid = bottom - gap / 2;
+    const r = Math.min(8, Math.abs(to - from) / 2);
+    const dx = Math.sign(to - from) * r;
+    if (!r) return `M${from} ${top} V${bottom}`;
+    return `M${from} ${top} V${mid-r} Q${from} ${mid} ${from+dx} ${mid} H${to-dx} Q${to} ${mid} ${to} ${mid+r} V${bottom}`;
 }

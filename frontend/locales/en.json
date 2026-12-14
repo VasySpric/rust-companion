@@ -132,6 +132,8 @@
         "base": "Base materials",
         "partial": "Base materials (partial)",
         "unresolved": "Missing recipes. Obtain these components separately.",
-        "estimate": "Estimate. Assumed one unit per batch for these components."
+        "estimate": "Estimate. Assumed one unit per batch for these components.",
+        "fit": "Fit to screen",
+        "shared": "Shared total"
     }
 }
