@@ -106,13 +106,22 @@ export function calculator(items, recipe = null, owner) {
                 body: { mode: mode.value, unit: unit.value, items: rows },
             });
             if (id !== request) return;
-            output.replaceChildren(results(data));
+            if (mode.value !== "recursive") output.replaceChildren(results(data));
             if (mode.value === "recursive") {
-                output.prepend(recipeTree(data, view));
-                const expanded = data.nodes.some(parent =>
-                    parent.ingredients.some(child => data.nodes.some(n => n.item_id === child.id))
-                );
-                output.append(label("small", expanded ? "calc.boundary" : "calc.single"));
+                const missing = new Set(data.unresolved ?? []);
+                output.replaceChildren(recipeTree(data, view));
+                if (data.estimated?.length) {
+                    const warning = label("p", "calc.estimate");
+                    warning.setAttribute("role", "alert");
+                    output.append(warning, node("strong", data.estimated.join(", ")));
+                }
+                const base = data.totals.filter(row => !missing.has(row.id));
+                output.append(label("h3", missing.size ? "calc.partial" : "calc.base"),
+                              results({ totals: base }));
+                if (missing.size) {
+                    output.append(label("p", "calc.unresolved"),
+                        results({ totals: data.totals.filter(row => missing.has(row.id)) }));
+                }
             }
             for (const row of data.batches) {
                 if (row.surplus === null) continue;

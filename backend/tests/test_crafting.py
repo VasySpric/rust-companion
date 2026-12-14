@@ -16,6 +16,7 @@ row = {"item_id": 1, "quantity": 5}
 @pytest.fixture
 def recipes(monkeypatch):
     db = Mock()
+    db.scalars.return_value.all.return_value = []
     db.get.side_effect = lambda _, i: SimpleNamespace(
         id=i, icon_url=None, shortname={1: "chair", 2: "table"}.get(i, "wood"), display_name=str(i)
     )
@@ -119,10 +120,41 @@ def test_depth(recipes, monkeypatch):
 def test_child_yield(recipes):
     recipes[1].ingredients = [part(2, "table", 1)]
     recipes[2].output_quantity = None
-    assert recursive([row]).json()["detail"]["code"] == "childYield"
+    result = recursive([row]).json()
+    assert result["estimated"] == ["2"]
+    assert result["totals"][0]["quantity"] == 15
 
 
 def test_boundary(recipes):
     result = recursive([row]).json()
     assert len(result["nodes"]) == 1
     assert result["totals"][0]["quantity"] == 15
+
+
+@pytest.mark.parametrize("name, quantity, expected, surplus", [
+    ("gears", 1, {3: 225, 4: 5, 5: 100}, 0),
+    ("lowgradefuel", 10, {3: 18, 4: 10, 5: 9}, 2),
+])
+def test_three_inputs_and_nested_recipe(recipes, name, quantity, expected, surplus):
+    db = app.dependency_overrides[crafting.get_db]()
+    db.get.side_effect = lambda _, i: SimpleNamespace(
+        id=i, icon_url=None, shortname=name if i == 2 else "root", display_name=str(i)
+    )
+    gear = name == "gears"
+    recipes[1].ingredients = [part(2, name, quantity),
+                              part(3, "shared", 200 if gear else 15),
+                              part(4, "other", 5 if gear else 10)]
+    recipes[2].output_quantity = None
+    recipes[2].ingredients = [part(3, "shared", 25 if gear else 1),
+                              part(5, "extra", 100 if gear else 3)]
+    result = recursive([dict(row, quantity=1)]).json()
+    assert result["estimated"] == []
+    assert [len(n["ingredients"]) for n in result["nodes"]] == [3, 2]
+    assert result["batches"][-1]["surplus"] == surplus
+    assert {m["id"]: m["quantity"] for m in result["totals"]} == expected
+
+
+def test_missing_recipe_flag(recipes):
+    db = app.dependency_overrides[crafting.get_db]()
+    db.scalars.return_value.all.return_value = [10]
+    assert recursive([row]).json()["unresolved"] == [10]

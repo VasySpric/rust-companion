@@ -107,7 +107,7 @@ export function recipeTree(data, view) {
         const batches = new Map(data.batches.map(row => [row.item_id, row.batches]));
         const nodes = new Map();
         for (const row of data.nodes) nodes.set(row.item_id, { item: row, level: 0 });
-        for (const row of data.totals) nodes.set(row.id, { item: row, level: 0 });
+
 
         // The API returns parents before children. Shared ingredients appear once.
         const links = [];
@@ -115,8 +115,12 @@ export function recipeTree(data, view) {
             if (!visible.has(recipe.item_id) || view.closed.has(recipe.item_id)) continue;
             const from = nodes.get(recipe.item_id);
             for (const ingredient of recipe.ingredients) {
-                visible.add(ingredient.id);
-                const to = nodes.get(ingredient.id);
+                // Each terminal edge has its own quantity. Recipes stay pooled.
+                const key = batches.has(ingredient.id)
+                    ? ingredient.id : recipe.item_id + "/" + ingredient.id;
+                if (!nodes.has(key)) nodes.set(key, { item: ingredient, level: 0 });
+                visible.add(key);
+                const to = nodes.get(key);
                 to.level = Math.max(to.level, from.level + 1);
                 links.push({ from, to });
             }
@@ -175,7 +179,7 @@ export function recipeTree(data, view) {
                 if (panel.matches(":modal")) toggleFull(false);
                 open.focus({ preventScroll: true });
                 frame.dispatchEvent(new CustomEvent("treeitem", {
-                    bubbles: true, detail: { ...point.item, id },
+                    bubbles: true, detail: { ...point.item, id: point.item.id ?? id },
                 }));
             };
             if (batches.has(id)) {

@@ -13,6 +13,9 @@ from app.schemas.recipe import IngredientResponse
 from app.services.recipes import get_recipe
 
 MAX_DEPTH = 12
+# Game batch sizes, never inventory stack sizes. Database values take priority.
+KNOWN_OUTPUT = {"lowgradefuel": 4, "gears": 1}
+
 
 router = APIRouter(
     prefix="/crafting", tags=["Crafting"],
@@ -48,6 +51,8 @@ class Node(BaseModel):
 
 
 class Result(BaseModel):
+    estimated: list[str] = Field(default_factory=list)
+    unresolved: list[int] = Field(default_factory=list)
     roots: list[int] = Field(default_factory=list)
     nodes: list[Node] = Field(default_factory=list)
     batches: list[Batch]
@@ -110,17 +115,20 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         needed.update(demand)
     batches = []
     nodes = []
+    estimated = []
     totals = Counter()
     for item in reversed(order):
         recipe = recipes[item.id]
         count = demand[item.id] if data.unit == "batches" else 0
         surplus = None
         if needed[item.id]:
-            size = recipe.output_quantity
-            if not size or size < 1:
-                code = "childYield" if data.unit == "batches" or item.id not in demand else "yield"
-                raise HTTPException(409, {"code": code, "item_id": item.id,
-                                          "name": item.display_name})
+            size = recipe.output_quantity or KNOWN_OUTPUT.get(item.shortname)
+            if not size:
+                if data.unit == "items" and item.id in demand:
+                    raise HTTPException(409, {"code": "yield", "item_id": item.id,
+                                              "name": item.display_name})
+                estimated.append(item.display_name)
+                size = 1
             extra = (needed[item.id] + size - 1) // size
             surplus = extra * size - needed[item.id]
             count += extra
@@ -141,5 +149,10 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
 
     rows = [materials[key].model_copy(update={"quantity": value})
             for key, value in totals.items()]
-    return Result(roots=list(demand) if recursive else [], nodes=nodes,
+    unresolved = []
+    if recursive and totals:
+        unresolved = list(db.scalars(select(Item.id).where(
+            Item.id.in_(list(totals)), Item.is_craftable.is_(True)
+        )).all())
+    return Result(estimated=estimated, unresolved=unresolved, roots=list(demand) if recursive else [], nodes=nodes,
                   batches=batches, totals=sorted(rows, key=lambda row: (row.display_name, row.id)))
