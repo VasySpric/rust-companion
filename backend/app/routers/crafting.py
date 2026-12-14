@@ -31,7 +31,7 @@ class Position(BaseModel):
 
 class Calculation(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["basic", "recursive"] = "basic"
+    mode: Literal["recursive"] = "recursive"
     unit: Literal["items", "batches"] = "items"
     items: list[Position] = Field(min_length=1, max_length=100)
 
@@ -75,7 +75,6 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
             raise HTTPException(422, {"code": "unsupported", "item_id": item_id})
         targets.append(item)
 
-    recursive = data.mode == "recursive"
     order = []
     recipes = {}
     materials = {}
@@ -96,7 +95,7 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         height = 1
         for material in recipe.ingredients:
             materials[material.id] = material
-            if recursive and material.id in stored:
+            if material.id in stored:
                 child = db.get(Item, material.id)
                 if child is None:
                     raise HTTPException(409, {"code": "missing", "item_id": material.id})
@@ -124,9 +123,6 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         if needed[item.id]:
             size = recipe.output_quantity or KNOWN_OUTPUT.get(item.shortname)
             if not size:
-                if data.unit == "items" and item.id in demand:
-                    raise HTTPException(409, {"code": "yield", "item_id": item.id,
-                                              "name": item.display_name})
                 estimated.append(item.display_name)
                 size = 1
             extra = (needed[item.id] + size - 1) // size
@@ -138,21 +134,20 @@ def calculate(data: Calculation, db: Session = Depends(get_db)) -> Result:
         edges = []
         for material in recipe.ingredients:
             amount = count * material.quantity
-            pool = needed if recursive and material.id in recipes else totals
+            pool = needed if material.id in recipes else totals
             pool[material.id] += amount
             if pool[material.id] > 2**53 - 1:
                 raise HTTPException(422, {"code": "overflow", "item_id": material.id})
             edges.append(material.model_copy(update={"quantity": amount}))
-        if recursive:
-            nodes.append(Node(item_id=item.id, display_name=item.display_name,
+        nodes.append(Node(item_id=item.id, display_name=item.display_name,
                               icon_url=item.icon_url, ingredients=edges))
 
     rows = [materials[key].model_copy(update={"quantity": value})
             for key, value in totals.items()]
     unresolved = []
-    if recursive and totals:
+    if totals:
         unresolved = list(db.scalars(select(Item.id).where(
             Item.id.in_(list(totals)), Item.is_craftable.is_(True)
         )).all())
-    return Result(estimated=estimated, unresolved=unresolved, roots=list(demand) if recursive else [], nodes=nodes,
+    return Result(estimated=estimated, unresolved=unresolved, roots=list(demand), nodes=nodes,
                   batches=batches, totals=sorted(rows, key=lambda row: (row.display_name, row.id)))

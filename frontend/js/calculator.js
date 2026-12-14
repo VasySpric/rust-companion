@@ -32,10 +32,6 @@ export function calculator(items, recipe = null, owner) {
     form.className = "calculator";
     const controls = node("div");
     controls.className = "list-form";
-    const unit = node("select");
-    unit.className = "select";
-    unit.dataset.i18nAria = "calc.unit";
-    unit.setAttribute("aria-label", t("calc.unit"));
     const quantity = node("input");
     if (recipe) {
         Object.assign(quantity, {
@@ -45,30 +41,13 @@ export function calculator(items, recipe = null, owner) {
         quantity.setAttribute("aria-label", t("lists.quantity"));
         controls.append(quantity);
     }
-    for (const value of ["items", "batches"]) {
-        if (recipe && !recipe.output_quantity && value === "items") continue;
-        const option = label("option", "calc." + value);
-        option.value = value;
-        unit.append(option);
-    }
     const submit = label("button", "calc.submit");
     submit.type = "submit";
     submit.className = "button button-primary";
-    const mode = node("select");
-    mode.className = "select";
-    mode.dataset.i18nAria = "calc.mode";
-    mode.setAttribute("aria-label", t("calc.mode"));
-    for (const value of ["basic", "recursive"]) {
-        const option = label("option", "calc." + value);
-        option.value = value;
-        mode.append(option);
-    }
-    controls.append(unit, mode, submit);
+    controls.append(submit);
     const output = node("div");
     output.setAttribute("aria-live", "polite");
     form.append(label("h3", "calc.title"), controls);
-    if (!recipe) form.append(label("small", "calc.list"));
-    if (recipe && !recipe.output_quantity) form.append(label("small", "calc.unknown"));
     form.append(output);
 
     const view = { zoom: 100, closed: new Set() };
@@ -103,28 +82,25 @@ export function calculator(items, recipe = null, owner) {
         try {
             const data = await apiRequest("/crafting/calculate", {
                 method: "POST", signal,
-                body: { mode: mode.value, unit: unit.value, items: rows },
+                body: { items: rows },
             });
             if (id !== request) return;
-            if (mode.value !== "recursive") output.replaceChildren(results(data));
-            if (mode.value === "recursive") {
-                const missing = new Set(data.unresolved ?? []);
-                output.replaceChildren(recipeTree(data, view));
-                if (data.estimated?.length) {
-                    const warning = label("p", "calc.estimate");
-                    warning.setAttribute("role", "alert");
-                    output.append(warning, node("strong", data.estimated.join(", ")));
-                }
-                const base = data.totals.filter(row => !missing.has(row.id));
-                output.append(label("h3", missing.size ? "calc.partial" : "calc.base"),
-                              results({ totals: base }));
-                if (missing.size) {
-                    output.append(label("p", "calc.unresolved"),
-                        results({ totals: data.totals.filter(row => missing.has(row.id)) }));
-                }
+            const missing = new Set(data.unresolved ?? []);
+            output.replaceChildren(recipeTree(data, view));
+            if (data.estimated?.length) {
+                const warning = label("p", "calc.estimate");
+                warning.className = "estimate-note";
+                output.append(warning, node("strong", data.estimated.join(", ")));
+            }
+            const base = data.totals.filter(row => !missing.has(row.id));
+            output.append(label("h3", missing.size ? "calc.partial" : "calc.base"),
+                          results({ totals: base }));
+            if (missing.size) {
+                output.append(label("p", "calc.unresolved"),
+                    results({ totals: data.totals.filter(row => missing.has(row.id)) }));
             }
             for (const row of data.batches) {
-                if (row.surplus === null) continue;
+                if (!row.surplus) continue;
                 const line = node("p", row.display_name + " · ");
                 line.append(label("span", "calc.batches"), node("span", " × " + row.batches + " · "),
                     label("span", "calc.surplus"), node("span", " × " + row.surplus));
@@ -137,7 +113,7 @@ export function calculator(items, recipe = null, owner) {
                 return;
             }
             const code = error.detail?.code;
-            const key = ["unsupported", "missing", "yield", "depth", "cycle", "childYield", "overflow"].includes(code)
+            const key = ["unsupported", "missing", "depth", "cycle", "overflow"].includes(code)
                 ? "calc." + code
                 : ({ 422: "calc.invalid", 503: "errors.unavailable" })[error.status]
                     ?? (error.status ? "errors.unknown" : "errors.network");

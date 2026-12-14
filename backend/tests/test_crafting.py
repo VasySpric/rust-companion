@@ -51,7 +51,9 @@ def test_group_before_rounding(recipes):
 
 def test_unknown_output(recipes):
     recipes[1].output_quantity = None
-    assert client.post(url, json={"items": [row]}).status_code == 409
+    result = client.post(url, json={"items": [row]}).json()
+    assert result["estimated"] == ["1"]
+    assert result["totals"][0]["quantity"] == 15
     result = client.post(url, json={"items": [row], "unit": "batches"}).json()
     assert result["totals"][0]["quantity"] == 15
     assert result["batches"][0]["surplus"] is None
@@ -158,3 +160,24 @@ def test_missing_recipe_flag(recipes):
     db = app.dependency_overrides[crafting.get_db]()
     db.scalars.return_value.all.return_value = [10]
     assert recursive([row]).json()["unresolved"] == [10]
+
+
+def test_chairs_and_tables(recipes):
+    for recipe in recipes.values():
+        recipe.output_quantity = None
+    response = client.post(url, json={"items": [
+        {"item_id": 1, "quantity": 10}, {"item_id": 2, "quantity": 2}
+    ]})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["roots"] == [1, 2]
+    assert len(data["nodes"]) == 2
+    assert set(data["estimated"]) == {"1", "2"}
+    assert data["totals"][0]["quantity"] == 36
+
+
+def test_recursive_by_default(recipes):
+    recipes[1].ingredients = [part(2, "table", 1)]
+    result = client.post(url, json={"items": [row]}).json()
+    assert len(result["nodes"]) == 2
+    assert result["totals"][0]["quantity"] == 6
