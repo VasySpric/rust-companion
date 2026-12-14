@@ -252,6 +252,8 @@ export function recipeTree(data, view) {
         if (animate) {
             for (const [key, old] of previous) {
                 if (nodes.has(key)) continue;
+                // Keep the starting coordinates before the canvas starts shrinking.
+                old.start = old.pos;
                 old.box.inert = true;
                 fragment.append(old.box);
                 if (old.path) svg.append(old.path);
@@ -279,9 +281,16 @@ export function recipeTree(data, view) {
                     node.path.setAttribute("d", connector(node.parent.pos, node.pos, node.y));
                 }
             }
+            // Mirror expansion. Both the branch origin and the canvas can move.
             for (const old of leaving) {
+                old.pos = mix(old.start, nodes.get(focusKey).x);
+                old.box.style.left = old.pos + "px";
                 old.box.style.opacity = 1 - t;
-                if (old.path) old.path.style.opacity = 1 - t;
+                if (old.path) {
+                    const parent = nodes.get(old.parent.key) ?? old.parent;
+                    old.path.setAttribute("d", connector(parent.pos, old.pos, old.y));
+                    old.path.style.opacity = 1 - t;
+                }
                 if (progress === 1) {
                     old.box.remove();
                     old.path?.remove();
